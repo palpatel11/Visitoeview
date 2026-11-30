@@ -1,0 +1,6 @@
+.env
+uploads/guests/*
+!uploads/guests/.gitkeep
+*.log
+.DS_Store
+tests/tmp/
