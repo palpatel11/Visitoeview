@@ -34,7 +34,7 @@ define('DEFAULT_ADMIN_PASSWORD', 'admin');   // used only to block reuse of the 
 // ---- Guest photo sharing limits (all overridable in .env) ----
 define('MAX_UPLOAD_MB',        (float)env('MAX_UPLOAD_MB', 5));       // per file
 define('MAX_FILES_PER_UPLOAD', (int)env('MAX_FILES_PER_UPLOAD', 5));  // per request
-define('MAX_IMAGE_PIXELS',     (int)env('MAX_IMAGE_PIXELS', 40000000)); // decoded size guard (40 MP)
+define('MAX_IMAGE_PIXELS',     (int)env('MAX_IMAGE_PIXELS', 25000000)); // decoded size guard (25 MP, ~125 MB of RAM while decoding)
 define('GUEST_MAX_PHOTOS',     (int)env('GUEST_MAX_PHOTOS', 30));     // live photos per visitor
 define('UPLOADS_PER_HOUR_IP',  (int)env('UPLOADS_PER_HOUR_IP', 60));  // photos per IP per hour
 define('DISPLAY_MAX_EDGE',     (int)env('DISPLAY_MAX_EDGE', 1920));   // stored image max width/height
