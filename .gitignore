@@ -1,6 +1,7 @@
 .env
 uploads/guests/*
 !uploads/guests/.gitkeep
+!uploads/guests/demo_*.jpg
 *.log
 .DS_Store
 tests/tmp/

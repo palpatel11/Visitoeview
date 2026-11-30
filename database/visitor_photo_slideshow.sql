@@ -10,7 +10,7 @@ CREATE DATABASE IF NOT EXISTS `visitor_photo_slideshow`
 USE `visitor_photo_slideshow`;
 
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS `visitor_photos`, `users`, `login_attempts`, `visitors`, `contact_messages`, `gallery_images`,
+DROP TABLE IF EXISTS `spotlight_photos`, `spotlights`, `guest_photos`, `guests`, `visitor_photos`, `users`, `login_attempts`, `visitors`, `contact_messages`, `gallery_images`,
   `gallery_categories`, `slides`, `sections`, `hero_profile`, `site_settings`, `admins`;
 SET FOREIGN_KEY_CHECKS = 1;
 
@@ -122,7 +122,7 @@ CREATE TABLE `login_attempts` (
   `id`           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `ip_address`   VARCHAR(45) NOT NULL,
   `username`     VARCHAR(50) NULL,
-  `scope`        ENUM('admin','user') NOT NULL DEFAULT 'admin',
+  `scope`        ENUM('admin','user','guest') NOT NULL DEFAULT 'admin',
   `attempted_at` TIMESTAMP   NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_attempts_ip` (`ip_address`,`attempted_at`)
@@ -159,6 +159,63 @@ CREATE TABLE `visitor_photos` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 
+-- A guest = anybody who shares photos. No password. Identified by a random cookie token
+-- (only its SHA-256 hash is stored) or by a personal recovery code (id + secret, bcrypt-hashed).
+CREATE TABLE `guests` (
+  `id`              INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `display_name`    VARCHAR(60)  NOT NULL,
+  `token_hash`      CHAR(64)     NOT NULL,
+  `code_hash`       VARCHAR(255) NULL,
+  `consent_version` CHAR(64)     NOT NULL,
+  `consent_at`      DATETIME     NOT NULL,
+  `visit_count`     INT UNSIGNED NOT NULL DEFAULT 1,
+  `first_seen_at`   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `last_seen_at`    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_guests_token` (`token_hash`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `guest_photos` (
+  `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `guest_id`   INT UNSIGNED NOT NULL,
+  `image`      VARCHAR(255) NOT NULL,
+  `size_bytes` INT UNSIGNED  NOT NULL DEFAULT 0,
+  `width`      SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  `height`     SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  `sha256`     CHAR(64)     NOT NULL,
+  `status`     ENUM('live','removed') NOT NULL DEFAULT 'live',
+  `ip_address` VARCHAR(45)  NULL,
+  `created_at` TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_gp_guest_hash` (`guest_id`,`sha256`),
+  KEY `idx_gp_status_created` (`status`,`created_at`),
+  KEY `idx_gp_ip_created` (`ip_address`,`created_at`),
+  CONSTRAINT `fk_gp_guest` FOREIGN KEY (`guest_id`) REFERENCES `guests` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- One row per completed upload ("play this now"). The display screen polls for rows newer than the last one it saw.
+CREATE TABLE `spotlights` (
+  `id`                BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `guest_id`          INT UNSIGNED NOT NULL,
+  `returning_visitor` TINYINT(1) NOT NULL DEFAULT 0,
+  `created_at`        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_sp_created` (`created_at`),
+  CONSTRAINT `fk_sp_guest` FOREIGN KEY (`guest_id`) REFERENCES `guests` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `spotlight_photos` (
+  `spotlight_id` BIGINT UNSIGNED NOT NULL,
+  `photo_id`     INT UNSIGNED NOT NULL,
+  `position`     SMALLINT UNSIGNED NOT NULL,
+  `is_previous`  TINYINT(1) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`spotlight_id`,`photo_id`),
+  KEY `idx_spp_photo` (`photo_id`),
+  CONSTRAINT `fk_spp_spot` FOREIGN KEY (`spotlight_id`) REFERENCES `spotlights` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_spp_photo` FOREIGN KEY (`photo_id`) REFERENCES `guest_photos` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
 -- ---------------------------- SEED DATA ----------------------------
 -- password for "admin" is: admin  (bcrypt) ; must_change_password = 1
 INSERT INTO `admins` (`username`,`password_hash`,`must_change_password`) VALUES
@@ -179,7 +236,12 @@ INSERT INTO `site_settings` (`setting_key`,`setting_value`) VALUES
 ('footer_text','All rights reserved.'),
 ('allow_registration','1'),
 ('visitor_auto_approve','0'),
-('visitor_max_photos','10');
+('visitor_max_photos','10'),
+('display_seconds','8'),
+('display_previous_max','5'),
+('guest_retention_days','30'),
+('display_title','Share your photo!'),
+('consent_text','I confirm that I am the person in these photos, or that everyone shown has agreed, and I agree that my name and photos will be shown publicly on the event display screen. I can delete my photos at any time from this page, and they are deleted automatically after the retention period. They are not used for anything else.');
 
 INSERT INTO `hero_profile` (`id`,`person_name`,`designation`,`tagline`,`short_bio`,`photo`,`button_text`,`button_link`) VALUES
 (1,'Your Name','Photographer & Storyteller','Capturing moments that last a lifetime.',
