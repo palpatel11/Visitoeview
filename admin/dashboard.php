@@ -7,6 +7,8 @@ $stats = [
   'Visits today' => $q('SELECT COUNT(*) FROM visitors WHERE DATE(visited_at)=CURDATE()'),
   'Active slides' => $q('SELECT COUNT(*) FROM slides WHERE is_active=1'),
   'Gallery photos' => $q('SELECT COUNT(*) FROM gallery_images'),
+  'Live display guests' => $q('SELECT COUNT(*) FROM guests'),
+  'Live display photos' => $q("SELECT COUNT(*) FROM guest_photos WHERE status='live'"),
   'Registered visitors' => $q('SELECT COUNT(*) FROM users'),
   'Photos awaiting approval' => $q("SELECT COUNT(*) FROM visitor_photos WHERE status='pending'"),
   'Unread messages' => $q('SELECT COUNT(*) FROM contact_messages WHERE is_read=0'),

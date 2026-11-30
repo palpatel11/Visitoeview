@@ -15,6 +15,14 @@ switch ($_POST['action'] ?? '') {
     case 'delete_image':
         $s = db()->prepare('SELECT image FROM gallery_images WHERE id=?'); $s->execute([$id]); delete_upload($s->fetchColumn() ?: null);
         db()->prepare('DELETE FROM gallery_images WHERE id=?')->execute([$id]); break;
+    case 'hide_guest_photo':
+        db()->prepare("UPDATE guest_photos SET status='removed' WHERE id=?")->execute([$id]); break;
+    case 'show_guest_photo':
+        db()->prepare("UPDATE guest_photos SET status='live' WHERE id=?")->execute([$id]); break;
+    case 'delete_guest_photo':
+        require_once __DIR__ . '/../includes/guest.php'; delete_guest_photo($id); break;
+    case 'delete_guest':
+        require_once __DIR__ . '/../includes/guest.php'; delete_guest_everything($id); break;
     case 'approve_photo':
         db()->prepare("UPDATE visitor_photos SET status='approved', reviewed_at=NOW() WHERE id=?")->execute([$id]); break;
     case 'reject_photo':

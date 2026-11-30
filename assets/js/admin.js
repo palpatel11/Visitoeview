@@ -10,9 +10,9 @@
     if (action.startsWith('delete') && !confirm('Delete permanently?')) return;
     send(action, a.dataset.id).then(ok => {
       if (!ok) return;
-      if (action === 'approve_photo' || action === 'reject_photo') { location.reload(); return; }
-      if (action === 'read_message') { const r = document.getElementById('row-' + a.dataset.id); r.classList.remove('unread'); a.remove(); }
-      else { const r = document.getElementById('row-' + a.dataset.id); if (r) r.remove(); }
+      if (['approve_photo', 'reject_photo', 'hide_guest_photo', 'show_guest_photo'].includes(action)) { location.reload(); return; }
+      if (action === 'read_message') { const r = document.getElementById(a.dataset.row || ('row-' + a.dataset.id)); r.classList.remove('unread'); a.remove(); }
+      else { const r = document.getElementById(a.dataset.row || ('row-' + a.dataset.id)); if (r) r.remove(); }
     });
   });
   document.addEventListener('change', e => {

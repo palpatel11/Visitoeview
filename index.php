@@ -44,6 +44,7 @@ $initial = mb_strtoupper(mb_substr($hero['person_name'], 0, 1));
       <?php if ($visible('gallery')): ?><a href="#gallery">Gallery</a><?php endif; ?>
       <?php if ($visible('visitor_photos')): ?><a href="#visitors">Visitors</a><?php endif; ?>
       <?php if ($visible('contact')): ?><a href="#contact">Contact</a><?php endif; ?>
+      <a href="<?= url('share.php') ?>">Share a photo</a><a href="<?= url('display.php') ?>" target="_blank">Live screen</a>
       <?php if (user_logged_in()): ?>
         <a href="<?= url('user/dashboard.php') ?>" class="nav-btn">My Photos</a>
         <a href="<?= url('user/logout.php') ?>" class="nav-btn solid">Logout</a>

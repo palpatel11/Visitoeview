@@ -3,7 +3,7 @@ $pageTitle = $pageTitle ?? 'Admin';
 $cur = basename($_SERVER['SCRIPT_NAME']);
 $unread = 0; $pendingPhotos = 0;
 if (!empty($_SESSION['admin_id']) && empty($_SESSION['must_change'])) { $unread = (int)db()->query('SELECT COUNT(*) FROM contact_messages WHERE is_read = 0')->fetchColumn(); $pendingPhotos = (int)db()->query("SELECT COUNT(*) FROM visitor_photos WHERE status = 'pending'")->fetchColumn(); }
-$menu = ['dashboard.php' => 'Dashboard', 'hero.php' => 'Hero / Person Photo', 'slides.php' => 'Slideshow', 'gallery.php' => 'Gallery', 'visitor-photos.php' => 'Visitor Photos', 'users.php' => 'Visitors (Users)', 'sections.php' => 'Sections', 'messages.php' => 'Messages', 'settings.php' => 'Site Settings', 'change-password.php' => 'Account'];
+$menu = ['dashboard.php' => 'Dashboard', 'hero.php' => 'Hero / Person Photo', 'slides.php' => 'Slideshow', 'gallery.php' => 'Gallery', 'guest-photos.php' => 'Live Display Photos', 'visitor-photos.php' => 'Visitor Photos', 'users.php' => 'Visitors (Users)', 'sections.php' => 'Sections', 'messages.php' => 'Messages', 'settings.php' => 'Site Settings', 'change-password.php' => 'Account'];
 ?>
 <!DOCTYPE html>
 <html lang="en"><head>
