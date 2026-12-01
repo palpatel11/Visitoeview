@@ -19,7 +19,8 @@ switch ($_POST['action'] ?? '') {
         if (!$guest) json_out(['success' => false, 'message' => 'Not recognised on this device.'], 401);
         delete_guest_everything((int)$guest['id']); clear_guest_cookie();
         json_out(['success' => true, 'message' => 'Your name and all your photos were deleted.']);
-    case 'forget_device':   // "not me": just stop recognising this browser
+    case 'forget_device':   // "not me": stop recognising THIS browser only (other devices and the data stay)
+        if (!empty($_COOKIE[GUEST_COOKIE])) db()->prepare('DELETE FROM guest_devices WHERE token_hash = ?')->execute([token_hash((string)$_COOKIE[GUEST_COOKIE])]);
         clear_guest_cookie(); json_out(['success' => true]);
     case 'new_code':
         if (!$guest) json_out(['success' => false, 'message' => 'Not recognised on this device.'], 401);
@@ -35,10 +36,9 @@ switch ($_POST['action'] ?? '') {
             log_failed_login('code:' . substr((string)($_POST['code'] ?? ''), 0, 12), 'guest');
             json_out(['success' => false, 'message' => 'That code was not recognised.'], 404);
         }
-        // Rotate the cookie token so the old device token stops working only if the user wants; keep simple: issue a fresh token for this device.
-        $token = new_guest_token();
-        db()->prepare('UPDATE guests SET token_hash = ?, last_seen_at = NOW() WHERE id = ?')->execute([token_hash($token), $g['id']]);
-        set_guest_cookie($token);
+        // Add THIS device; the visitor's other devices keep working.
+        set_guest_cookie(add_guest_device((int)$g['id']));
+        db()->prepare('UPDATE guests SET last_seen_at = NOW() WHERE id = ?')->execute([$g['id']]);
         db()->prepare("DELETE FROM login_attempts WHERE ip_address = ? AND scope = 'guest'")->execute([client_ip()]);
         json_out(['success' => true, 'name' => $g['display_name']]);
     default:

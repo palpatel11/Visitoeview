@@ -10,7 +10,7 @@ CREATE DATABASE IF NOT EXISTS `visitor_photo_slideshow`
 USE `visitor_photo_slideshow`;
 
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS `spotlight_photos`, `spotlights`, `guest_photos`, `guests`, `visitor_photos`, `users`, `login_attempts`, `visitors`, `contact_messages`, `gallery_images`,
+DROP TABLE IF EXISTS `spotlight_photos`, `spotlights`, `guest_photos`, `guest_devices`, `guests`, `visitor_photos`, `users`, `login_attempts`, `visitors`, `contact_messages`, `gallery_images`,
   `gallery_categories`, `slides`, `sections`, `hero_profile`, `site_settings`, `admins`;
 SET FOREIGN_KEY_CHECKS = 1;
 
@@ -159,20 +159,31 @@ CREATE TABLE `visitor_photos` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 
--- A guest = anybody who shares photos. No password. Identified by a random cookie token
--- (only its SHA-256 hash is stored) or by a personal recovery code (id + secret, bcrypt-hashed).
+-- A guest = anybody who shares photos. No password. Each browser/device is recognised by a random
+-- cookie token (only its SHA-256 hash is stored, table guest_devices); a personal recovery code
+-- (id + secret, bcrypt-hashed) lets the same guest be recognised on a NEW device.
 CREATE TABLE `guests` (
   `id`              INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `display_name`    VARCHAR(60)  NOT NULL,
-  `token_hash`      CHAR(64)     NOT NULL,
   `code_hash`       VARCHAR(255) NULL,
   `consent_version` CHAR(64)     NOT NULL,
   `consent_at`      DATETIME     NOT NULL,
   `visit_count`     INT UNSIGNED NOT NULL DEFAULT 1,
   `first_seen_at`   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `last_seen_at`    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `guest_devices` (
+  `id`           INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `guest_id`     INT UNSIGNED NOT NULL,
+  `token_hash`   CHAR(64)     NOT NULL,
+  `created_at`   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `last_seen_at` TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_guests_token` (`token_hash`)
+  UNIQUE KEY `uq_gd_token` (`token_hash`),
+  KEY `idx_gd_guest` (`guest_id`),
+  CONSTRAINT `fk_gd_guest` FOREIGN KEY (`guest_id`) REFERENCES `guests` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE `guest_photos` (

@@ -21,20 +21,29 @@ function clear_guest_cookie(): void {
 function consent_text(): string { return setting('consent_text'); }
 function consent_version(): string { return hash('sha256', consent_text()); }
 
-/** Identify the returning visitor from the cookie. Counts one visit per browser session. */
+/** Identify the returning visitor from the cookie (one guest can have several devices). Counts one visit per browser session. */
 function current_guest(): ?array {
     $tok = $_COOKIE[GUEST_COOKIE] ?? '';
     if (!is_string($tok) || !preg_match('/^[a-f0-9]{64}$/', $tok)) return null;
-    $st = db()->prepare('SELECT * FROM guests WHERE token_hash = ? LIMIT 1');
+    $st = db()->prepare('SELECT g.* FROM guest_devices d JOIN guests g ON g.id = d.guest_id WHERE d.token_hash = ? LIMIT 1');
     $st->execute([token_hash($tok)]);
     $g = $st->fetch();
     if (!$g) return null;
     if (empty($_SESSION['guest_seen_' . $g['id']])) {
         db()->prepare('UPDATE guests SET visit_count = visit_count + 1, last_seen_at = NOW() WHERE id = ?')->execute([$g['id']]);
+        db()->prepare('UPDATE guest_devices SET last_seen_at = NOW() WHERE token_hash = ?')->execute([token_hash($tok)]);
         $_SESSION['guest_seen_' . $g['id']] = 1;
         $g['visit_count']++;
     }
     return $g;
+}
+
+/** Register a new device for a guest and return its raw cookie token. Keeps at most 10 devices per guest. */
+function add_guest_device(int $guestId): string {
+    $token = new_guest_token();
+    db()->prepare('INSERT INTO guest_devices (guest_id, token_hash) VALUES (?, ?)')->execute([$guestId, token_hash($token)]);
+    db()->prepare('DELETE FROM guest_devices WHERE guest_id = ? AND id NOT IN (SELECT id FROM (SELECT id FROM guest_devices WHERE guest_id = ? ORDER BY id DESC LIMIT 10) x)')->execute([$guestId, $guestId]);
+    return $token;
 }
 
 function guest_live_photos(int $guestId, int $limit = 100): array {
@@ -127,10 +136,10 @@ function handle_guest_upload(array $post, array $files, ?array $guest): array {
     try {
         $pdo->beginTransaction();
         if (!$guest) {
-            $token = new_guest_token();
-            $pdo->prepare('INSERT INTO guests (display_name, token_hash, consent_version, consent_at) VALUES (?,?,?,NOW())')
-                ->execute([$name, token_hash($token), consent_version()]);
+            $pdo->prepare('INSERT INTO guests (display_name, consent_version, consent_at) VALUES (?,?,NOW())')
+                ->execute([$name, consent_version()]);
             $gid = (int)$pdo->lastInsertId();
+            $token = add_guest_device($gid);
             [$code, $hash] = new_recovery_code($gid);
             $pdo->prepare('UPDATE guests SET code_hash = ? WHERE id = ?')->execute([$hash, $gid]);
         } else {
