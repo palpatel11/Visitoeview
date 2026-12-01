@@ -15,7 +15,7 @@ Legend: **PK** primary key, **FK** foreign key, **UQ** unique, **NN** not null.
 ## site_settings
 | Column | Type | Constraints | Description |
 |---|---|---|---|
-| setting_key | VARCHAR(60) | PK | e.g. site_title, primary_color, slide_interval, contact_email, contact_phone, contact_address, allow_registration (1/0), visitor_auto_approve (1/0), visitor_max_photos, facebook_url, instagram_url, twitter_url, linkedin_url, footer_text, meta_description |
+| setting_key | VARCHAR(60) | PK | e.g. site_title, primary_color, slide_interval, contact_email, contact_phone, contact_address, allow_registration (1/0), visitor_auto_approve (1/0), visitor_max_photos, display_seconds, display_previous_max, guest_retention_days, display_title, consent_text, facebook_url, instagram_url, twitter_url, linkedin_url, footer_text, meta_description |
 | setting_value | TEXT | NULL | Value |
 | updated_at | TIMESTAMP | NN | Last change |
 
@@ -98,6 +98,52 @@ Legend: **PK** primary key, **FK** foreign key, **UQ** unique, **NN** not null.
 | reviewed_at | DATETIME | NULL | When admin reviewed |
 | created_at | TIMESTAMP | NN | Upload time |
 
+## guests  (live slideshow visitors)
+| Column | Type | Constraints | Description |
+|---|---|---|---|
+| id | INT UNSIGNED | PK, AI | Guest ID (first part of the recovery code) |
+| display_name | VARCHAR(60) | NN | Name shown on the display screen |
+| consent_version | CHAR(64) | NN | SHA-256 of the consent text the guest agreed to |
+| consent_at | DATETIME | NN | When consent was given |
+| code_hash | VARCHAR(255) | NULL | bcrypt hash of the recovery-code secret |
+| visit_count | INT UNSIGNED | NN, default 1 | Sessions in which the guest was recognised |
+| first_seen_at / last_seen_at | TIMESTAMP | NN | Audit; `last_seen_at` drives clean-up of idle guests |
+
+## guest_devices
+| Column | Type | Constraints | Description |
+|---|---|---|---|
+| id | INT UNSIGNED | PK, AI | |
+| guest_id | INT UNSIGNED | NN, FK -> guests.id, ON DELETE CASCADE | Owner |
+| token_hash | CHAR(64) | NN, UQ | SHA-256 of the random cookie token (token itself never stored) |
+| created_at / last_seen_at | TIMESTAMP | NN | Audit |
+
+## guest_photos
+| Column | Type | Constraints | Description |
+|---|---|---|---|
+| id | INT UNSIGNED | PK, AI | |
+| guest_id | INT UNSIGNED | NN, FK -> guests.id, CASCADE | Uploader |
+| image | VARCHAR(255) | NN | `uploads/guests/<date>_<random>.jpg` |
+| size_bytes / width / height | INT / SMALLINT / SMALLINT | NN | Stored (re-encoded) image |
+| sha256 | CHAR(64) | NN, UQ with guest_id | Duplicate detection |
+| status | ENUM('live','removed') | NN, default live | `removed` = hidden by admin |
+| ip_address | VARCHAR(45) | NULL | For the per-IP rate limit |
+| created_at | TIMESTAMP | NN | Retention clock |
+
+## spotlights
+| Column | Type | Constraints | Description |
+|---|---|---|---|
+| id | BIGINT UNSIGNED | PK, AI | Play order |
+| guest_id | INT UNSIGNED | NN, FK -> guests.id, CASCADE | Who uploaded |
+| returning_visitor | TINYINT(1) | NN | 1 if the guest was recognised before this upload |
+| created_at | TIMESTAMP | NN | |
+
+## spotlight_photos
+| Column | Type | Constraints | Description |
+|---|---|---|---|
+| spotlight_id, photo_id | BIGINT / INT UNSIGNED | PK (both), FKs CASCADE | Which photos play in this spotlight |
+| position | SMALLINT UNSIGNED | NN | Play order (new photos first) |
+| is_previous | TINYINT(1) | NN | 1 = earlier photo of a returning visitor |
+
 ## contact_messages
 | Column | Type | Constraints | Description |
 |---|---|---|---|
@@ -124,5 +170,5 @@ Legend: **PK** primary key, **FK** foreign key, **UQ** unique, **NN** not null.
 | id | BIGINT UNSIGNED | PK, AI | |
 | ip_address | VARCHAR(45) | NN | Source IP |
 | username | VARCHAR(50) | NULL | Username / email tried |
-| scope | ENUM('admin','user') | NN, default admin | Which login form was used |
+| scope | ENUM('admin','user','guest') | NN, default admin | Which login form was used |
 | attempted_at | TIMESTAMP | NN | Failed-attempt time (cleared after success) |

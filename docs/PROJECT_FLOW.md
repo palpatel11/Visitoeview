@@ -76,6 +76,11 @@ Browser -> index.php
    └─ Contact form -> AJAX POST api/contact.php -> validate -> contact_messages -> JSON reply
 ```
 
+## 3a. Live slideshow flow (assignment feature)
+
+See [../ARCHITECTURE.md](../ARCHITECTURE.md) for diagrams. Short version:
+`share.php` (name + consent + photos) -> `api/upload.php` (validate, re-encode, one transaction) -> `spotlights` row -> `display.php` polls `api/display.php` every 2 s -> new photo plays for N seconds, then the visitor's earlier photos, then the general rotation. Returning visitors are recognised by a cookie (hashed in `guest_devices`) or a recovery code.
+
 ## 3b. Visitor (user role) flow
 
 ```

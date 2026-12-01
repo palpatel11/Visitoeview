@@ -13,6 +13,7 @@ sections               (one row per page section: slideshow, about, gallery, con
 slides                 (standalone - slideshow photos)
 gallery_categories 1 ──< gallery_images      (ON DELETE SET NULL)
 users (visitor role) 1 ──< visitor_photos    (ON DELETE CASCADE)
+guests 1 ──< guest_devices / guest_photos / spotlights ──< spotlight_photos >── guest_photos  (live slideshow, all CASCADE)
 contact_messages       (standalone - visitor messages)
 visitors               (standalone - visit log)
 ```
@@ -48,6 +49,8 @@ erDiagram
 | gallery_images | Gallery photos | PK id, FK category_id, IDX (is_active, sort_order) |
 | users | Registered visitors (role = visitor) | PK id, UNIQUE email |
 | visitor_photos | Photos uploaded by visitors (moderated) | PK id, FK user_id, IDX (status, created_at) |
+| guests / guest_devices / guest_photos | Live slideshow visitors, their devices and photos | see DATA_DICTIONARY |
+| spotlights / spotlight_photos | "Play this now" queue read by the display | PK id (play order) |
 | contact_messages | Visitor messages | PK id, IDX (is_read, created_at) |
 | visitors | Visit log | PK id, IDX visited_at |
 | login_attempts | Failed-login log | PK id, IDX (ip_address, attempted_at) |
