@@ -1,0 +1,155 @@
+Automated test run - 2026-12-01 12:44 UTC - PHP 8.3.6 / MariaDB 10.11.14-MariaDB-0ubuntu0.24.04.1 / node v22.23.5
+Command: bash tests/run_all.sh
+
+== Preparing throw-away databases ==
+== 1/4 Unit tests ==
+Image validation & normalisation
+  PASS  valid JPEG accepted
+  PASS  output is a real JPEG
+  PASS  valid PNG accepted and converted to JPEG
+  PASS  valid GIF accepted
+  PASS  valid WEBP accepted
+  PASS  PHP script renamed to .jpg is rejected
+  PASS  JPEG header + random bytes is rejected
+  PASS  empty file rejected
+  PASS  missing file rejected
+  PASS  tiny image (20x20) rejected
+  PASS  file larger than MAX_UPLOAD_MB (13.9 MB) rejected
+  PASS  decompression bomb (30 MP, 4 KB file) rejected
+  PASS  3000x1500 is downscaled to max edge 1920
+  PASS  EXIF orientation 6 rotates 200x100 -> 100x200
+  PASS  EXIF block removed from stored image
+  PASS  same photo -> same sha256 (used for duplicate detection)
+
+Name handling
+  PASS  name trimmed and spaces collapsed
+  PASS  HTML tags stripped from name
+  PASS  unicode names kept
+  PASS  empty name rejected
+  PASS  name limited to 60 chars
+
+Tokens and recovery codes
+  PASS  guest token is 64 hex chars
+  PASS  tokens are unique
+  PASS  token hash is sha256 (not the raw token)
+  PASS  recovery code looks like 1042-XXXXXXXX
+  PASS  recovery code verifies (case/space/dash tolerant)
+  PASS  wrong code fails
+  PASS  code for another guest id fails
+  PASS  parse_recovery_code extracts the id
+
+Result: 29 passed, 0 failed
+== 2/4 Integration tests (real HTTP, real database, parallel uploads) ==
+Pages & consent
+  PASS  share page loads
+  PASS  consent text and privacy notice shown to a new visitor
+  PASS  display page loads
+  PASS  upload without consent is refused (422, code=consent)
+  PASS  upload without a name is refused for a new visitor
+  PASS  upload without any file is refused
+  PASS  upload without CSRF token is refused (403)
+  PASS  nothing was created by the refused requests
+
+First visit: upload -> screen
+  PASS  valid upload accepted (200)
+  PASS  recovery code returned once on first upload
+  PASS  display API shows the new photo immediately (91 ms after upload)
+  PASS  first visit is not flagged returning
+  PASS  stored image is served and is a JPEG
+  PASS  stored image has no EXIF metadata
+  PASS  stored filename is random (original name not kept)
+  PASS  identity cookie is HttpOnly and random 64-hex
+
+Returning visitor (same browser)
+  PASS  returning visitor can upload without re-entering name/consent
+  PASS  previous photo is queued after the new one
+  PASS  spotlight = [new photo, previous photo] and flagged returning
+  PASS  guest API recognises the browser (visit counted, 2 photos)
+  PASS  same photo twice is rejected as duplicate
+
+Validation & limits
+  PASS  PHP script disguised as .jpg is refused
+  PASS  file over the size limit (13.9 MB) is refused with a clear message
+  PASS  more than MAX_FILES_PER_UPLOAD files refused
+  PASS  mixed batch: good photo accepted, bad one reported
+  PASS  4000x3000 photo is downscaled to max edge 1920
+  PASS  honeypot field silently ignored (nothing stored)
+  PASS  script tags in names are stripped (no raw < or > stored)
+
+Recovery on a new device
+  PASS  new device is not recognised before recovery
+  PASS  wrong recovery code refused (404)
+  PASS  correct code (any case) recovers identity
+  PASS  recovered browser sees previous photos
+  PASS  recovering on a 2nd device does NOT log out the 1st device
+  PASS  brute force of recovery codes is locked out (429)
+
+Privacy: deletion
+  PASS  one visitor cannot delete another visitor's photo
+  PASS  visitor can delete own photo; file is gone from disk
+  PASS  "forget me" deletes the visitor
+  PASS  2nd device is forgotten too, and the recovery code no longer works
+  PASS  deleted photos are not in the display rotation
+
+Concurrency
+  PASS  12 visitors uploading at the same moment: all succeed
+  PASS  all 12 appear on the display, each exactly once, no duplicates
+  PASS  every concurrent photo file exists and is served
+  PASS  same visitor, 8 parallel uploads: per-visitor cap (4) is never exceeded (live = 4)
+  PASS  no half-written temp files left behind
+
+Rate limit (server with UPLOADS_PER_HOUR_IP=3)
+  PASS  after 3 photos/hour from one IP, uploads get 429
+
+Result: 45 passed, 0 failed
+== 3/4 Smoke test of every page (public, admin, visitor accounts) ==
+Public site
+  PASS  home page renders without PHP errors
+  PASS  home page has hero person, slideshow, gallery, visitor wall, contact, Login/Register
+  PASS  slides AJAX API returns the active slides as JSON
+  PASS  contact form AJAX saves a message
+  PASS  contact form rejects an invalid email / rate-limits repeat
+
+Admin panel
+  PASS  admin pages redirect to login when not authenticated
+  PASS  wrong admin password is refused
+  PASS  default admin/admin login forces the change-password page
+  PASS  other admin pages stay blocked until the password is changed
+  PASS  the default password "admin" cannot be kept (refused, still on change page)
+  PASS  password changed -> dashboard opens
+  PASS  admin/dashboard.php renders without PHP errors
+  PASS  admin/hero.php renders without PHP errors
+  PASS  admin/slides.php renders without PHP errors
+  PASS  admin/gallery.php renders without PHP errors
+  PASS  admin/sections.php renders without PHP errors
+  PASS  admin/settings.php renders without PHP errors
+  PASS  admin/messages.php renders without PHP errors
+  PASS  admin/users.php renders without PHP errors
+  PASS  admin/visitor-photos.php renders without PHP errors
+  PASS  admin/guest-photos.php renders without PHP errors
+  PASS  admin/change-password.php renders without PHP errors
+  PASS  admin can save settings (display duration, retention, consent text)
+  PASS  display duration setting reaches the display API
+  PASS  admin can edit the hero section
+
+Registered visitor accounts (optional role)
+  PASS  visitor can register and lands on My Photos
+  PASS  visitor can upload a photo (pending approval)
+  PASS  admin sees the pending visitor photo
+  PASS  admin approves it via AJAX
+  PASS  approved visitor photo appears on the public home page
+  PASS  visitor logout works and protects the dashboard
+  PASS  a visitor session cannot open the admin panel
+
+Result: 32 passed, 0 failed
+== 4/4 Display screen logic (jsdom) ==
+Display screen (display_seconds = 3)
+  PASS  empty system shows the idle "share your photo" screen
+  PASS  upload completes -> photo is on screen within 4 s (took 1426 ms after upload returned)
+  PASS  first-time visitor gets the "New photo!" badge and a real image
+  PASS  returning upload accepted with earlier photo queued
+  PASS  screen plays: new photo ("Welcome back!") then the earlier photo, in that order
+  PASS  each photo is shown for the configured duration (3 s; measured 3045 ms)
+  PASS  after the queue is empty the general rotation resumes (not stuck on idle)
+
+Result: 7 passed, 0 failed

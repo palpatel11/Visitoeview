@@ -5,3 +5,4 @@ uploads/guests/*
 *.log
 .DS_Store
 tests/tmp/
+tests/node_modules/

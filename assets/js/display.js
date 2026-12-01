@@ -42,7 +42,11 @@
     let added = 0;
     spots.forEach(s => {
       if (seen.has(s.id)) return; seen.add(s.id);
-      s.photos.forEach(p => { queue.push({ url: p.url, name: s.name, returning: s.returning, previous: p.previous, sid: s.id }); added++; });
+      s.photos.forEach(p => {
+        queue.push({ url: p.url, name: s.name, returning: s.returning, previous: p.previous, sid: s.id }); added++;
+        // new photos join the general rotation right away (no need to wait for the next full refresh)
+        if (!ambient.some(a => a.id === p.id)) ambient.push({ id: p.id, url: p.url, name: s.name });
+      });
     });
     // Catch-up mode: if many people upload at once, drop "earlier photo" repeats (oldest first) so new photos are never starved.
     while (queue.length > MAX_QUEUE) { const i = queue.findIndex(q => q.previous); if (i < 0) break; queue.splice(i, 1); }
@@ -52,7 +56,7 @@
 
   function poll() {
     const first = lastId === null;
-    const wantAmb = first || Date.now() - lastAmbientFetch > AMBIENT_REFRESH_MS;
+    const wantAmb = first || ambient.length === 0 || Date.now() - lastAmbientFetch > AMBIENT_REFRESH_MS;
     const qs = (first ? '' : 'after=' + lastId) + (wantAmb && !first ? '&ambient=1' : '');
     fetch(APP.api + '/display.php?' + qs, { cache: 'no-store' }).then(r => r.json()).then(d => {
       failures = 0; $('#conn').hidden = true;

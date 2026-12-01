@@ -1,0 +1,1 @@
+{ "name": "vps-tests", "private": true, "description": "Optional browser-logic test for display.js", "devDependencies": { "jsdom": "^24.0.0" } }

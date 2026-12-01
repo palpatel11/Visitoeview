@@ -330,3 +330,13 @@ INSERT INTO `visitors` (`ip_address`,`user_agent`,`visited_at`) VALUES
 ('127.0.0.1','demo',NOW() - INTERVAL 3 DAY),('127.0.0.1','demo',NOW() - INTERVAL 3 DAY),('127.0.0.1','demo',NOW() - INTERVAL 2 DAY),
 ('127.0.0.1','demo',NOW() - INTERVAL 2 DAY),('127.0.0.1','demo',NOW() - INTERVAL 1 DAY),('127.0.0.1','demo',NOW() - INTERVAL 1 DAY),
 ('127.0.0.1','demo',NOW() - INTERVAL 1 DAY),('127.0.0.1','demo',NOW() - INTERVAL 1 DAY),('127.0.0.1','demo',NOW());
+
+-- ---- Live display demo: two earlier guests with photos (play in the general rotation) ----
+INSERT INTO `guests` (`display_name`,`consent_version`,`consent_at`,`visit_count`) VALUES
+('Priya Patel', SHA2((SELECT setting_value FROM site_settings WHERE setting_key='consent_text'),256), NOW(), 2),
+('Rohan Mehta', SHA2((SELECT setting_value FROM site_settings WHERE setting_key='consent_text'),256), NOW(), 1);
+INSERT INTO `guest_photos` (`guest_id`,`image`,`size_bytes`,`width`,`height`,`sha256`) VALUES
+((SELECT id FROM guests WHERE display_name='Priya Patel'),'uploads/guests/demo_1.jpg',60000,800,600,SHA2('demo_1',256)),
+((SELECT id FROM guests WHERE display_name='Priya Patel'),'uploads/guests/demo_3.jpg',60000,800,650,SHA2('demo_3',256)),
+((SELECT id FROM guests WHERE display_name='Rohan Mehta'),'uploads/guests/demo_5.jpg',60000,800,560,SHA2('demo_5',256)),
+((SELECT id FROM guests WHERE display_name='Rohan Mehta'),'uploads/guests/demo_8.jpg',60000,800,1000,SHA2('demo_8',256));
